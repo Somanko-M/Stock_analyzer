@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String      @map("password_hash")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  watchlist    Watchlist[]
+
+  @@map("users")
+}
+
+model Watchlist {
+  id      String   @id @default(cuid())
+  userId  String   @map("user_id")
+  symbol  String
+  addedAt DateTime @default(now()) @map("added_at")
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, symbol])
+  @@index([userId])
+  @@map("watchlist")
+}

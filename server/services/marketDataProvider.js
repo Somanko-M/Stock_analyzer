@@ -1,4 +1,5 @@
 import { candles, stockFixtures } from '../data/marketFixtures.js';
+import { db } from '../db/index.js';
 
 const TWELVE_DATA_BASE_URL = 'https://api.twelvedata.com';
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
@@ -96,5 +97,55 @@ export class TwelveDataProvider extends MockMarketDataProvider {
       if (!stock) return null;
       return { ticker: normalizedTicker, interval: '1d', delayed: true, asOf: null, candles, dataSource: 'mock-fallback', dataWarning: error.message };
     }
+  }
+}
+
+/**
+ * SQLite-backed provider. Reads from the local database instead of
+ * in-memory fixtures, so watchlists and prices persist across restarts.
+ */
+export class DbMarketDataProvider {
+  async listStocks() {
+    const rows = db.prepare('SELECT * FROM stocks').all();
+    return rows.map(this.mapStockRow);
+  }
+
+  async getPriceHistory(ticker) {
+    const normalizedTicker = formatTicker(ticker);
+    const stock = db.prepare('SELECT * FROM stocks WHERE ticker = ?').get(normalizedTicker);
+    if (!stock) return null;
+
+    const rows = db
+      .prepare('SELECT date, open, high, low, close, volume FROM candles WHERE stock_ticker = ? ORDER BY date ASC')
+      .all(normalizedTicker);
+
+    return {
+      ticker: normalizedTicker,
+      interval: '1d',
+      delayed: true,
+      asOf: rows.at(-1)?.date || null,
+      candles: rows,
+      dataSource: 'sqlite',
+    };
+  }
+
+  async getMarketStatus() {
+    return { state: 'closed', delayed: true, asOf: new Date().toISOString() };
+  }
+
+  mapStockRow(row) {
+    return {
+      ticker: row.ticker,
+      name: row.name,
+      price: row.price,
+      changePercent: row.change_percent,
+      condition: row.condition,
+      setupQualityBand: row.setup_quality_band,
+      setupQualityLabel: row.setup_quality_label,
+      riskLevel: row.risk_level,
+      volatility: row.volatility,
+      alert: row.alert,
+      dataSource: 'sqlite',
+    };
   }
 }

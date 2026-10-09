@@ -2,3 +2,22 @@ node_modules/
 dist/
 .env.local
 npm-debug.log*
+
+# Dependencies
+node_modules/
+
+# Environment Variables & Secrets (CRITICAL for Upstox & DB)
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database & Build artifacts
+dist/
+build/
+*.db
+*.sqlite
