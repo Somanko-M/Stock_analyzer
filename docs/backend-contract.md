@@ -20,6 +20,8 @@ The frontend calls only the Node API. The API currently exposes mock fixtures so
 
 `server/services/analysisService.js` is the ML integration boundary. Its `getAnalysis()` output is the fixed contract expected from the future Python/FastAPI inference service. The current values are clearly labelled mock data.
 
+The isolated research service now lives in `ml-service/`. The Node backend can call `POST /v1/analysis` with `{ ticker, candles, forward_days?, neutral_threshold? }`, where each candle has `{ datetime, open, high, low, close, volume }` and the history is daily OHLCV. See `ml-service/README.md` for setup and response details. Keep provider credentials in Node; the Python service accepts supplied history and does not fetch market data. The existing mock analysis route has not yet been wired to this service.
+
 ## Running locally
 
 Run the API in one terminal:

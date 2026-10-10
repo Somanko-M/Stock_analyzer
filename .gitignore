@@ -21,3 +21,9 @@ dist/
 build/
 *.db
 *.sqlite
+
+# Python ML service
+ml-service/.venv/
+ml-service/__pycache__/
+ml-service/**/__pycache__/
+*.py[cod]
