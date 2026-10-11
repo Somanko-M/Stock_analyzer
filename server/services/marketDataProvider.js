@@ -1,4 +1,4 @@
-import { candles, stockFixtures } from '../data/marketFixtures.js';
+import { stockFixtures } from '../data/marketFixtures.js';
 
 const getDatabase = async () => (await import('../db/index.js')).db;
 
@@ -14,6 +14,41 @@ function mapQuote(stock, quote) {
   return { ...stock, price: close, changePercent: percentChange, asOf: quote.datetime || null, dataSource: 'twelve-data', delayed: true };
 }
 
+function makeDemoCandles(ticker, basePrice) {
+  // Stable synthetic daily history so local development can exercise the full
+  // ML path without presenting sample prices as live market data.
+  const seed = [...ticker].reduce((total, char) => total + char.charCodeAt(0), 0);
+  const candles = [];
+  let close = basePrice * 0.82;
+  const today = new Date('2026-10-09T00:00:00Z');
+  for (let i = 0; candles.length < 320; i += 1) {
+    const date = new Date(today);
+    date.setUTCDate(date.getUTCDate() - i);
+    if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
+    const wave = 0.0003 + 0.014 * Math.sin((i + seed) * 0.15) + 0.003 * Math.cos((i + seed) * 0.047);
+    const open = close;
+    close = Math.max(1, close * (1 + wave));
+    const spread = 0.004 + 0.002 * (1 + Math.sin(i * 0.31));
+    candles.push({
+      date: date.toISOString().slice(0, 10),
+      open: Number(open.toFixed(2)),
+      high: Number((Math.max(open, close) * (1 + spread)).toFixed(2)),
+      low: Number((Math.min(open, close) * (1 - spread)).toFixed(2)),
+      close: Number(close.toFixed(2)),
+      volume: Math.round(750000 + (seed * 311) + 260000 * (1 + Math.sin(i * 0.19))),
+    });
+  }
+  const ascending = candles.reverse();
+  const scale = basePrice / ascending.at(-1).close;
+  return ascending.map((candle) => ({
+    ...candle,
+    open: Number((candle.open * scale).toFixed(2)),
+    high: Number((candle.high * scale).toFixed(2)),
+    low: Number((candle.low * scale).toFixed(2)),
+    close: Number((candle.close * scale).toFixed(2)),
+  }));
+}
+
 /**
  * Temporary development provider. Replace this class with the licensed NSE
  * provider integration; route handlers and the frontend contract stay intact.
@@ -24,7 +59,7 @@ export class MockMarketDataProvider {
   async getPriceHistory(ticker) {
     const stock = stockFixtures.find((item) => item.ticker === ticker);
     if (!stock) return null;
-    return { ticker, interval: '1d', delayed: true, asOf: '2026-08-30T15:30:00+05:30', candles };
+    return { ticker, interval: '1d', delayed: true, asOf: '2026-10-09', candles: makeDemoCandles(ticker, stock.price), dataSource: 'synthetic-demo' };
   }
 
   async getMarketStatus() {
@@ -81,7 +116,7 @@ export class TwelveDataProvider extends MockMarketDataProvider {
     const cached = this.historyCache.get(normalizedTicker);
     if (cached && Date.now() - cached.createdAt < FIFTEEN_MINUTES) return cached.value;
     try {
-      const payload = await this.request('/time_series', { symbol: normalizedTicker, exchange: 'NSE', interval: '1day', outputsize: '90', order: 'ASC' });
+      const payload = await this.request('/time_series', { symbol: normalizedTicker, exchange: 'NSE', interval: '1day', outputsize: '300', order: 'ASC' });
       const value = {
         ticker: normalizedTicker,
         interval: '1day',

@@ -15,17 +15,12 @@ export function getIndicators(ticker) {
 export function getAnalysis(ticker) {
   const stock = stockFixtures.find((item) => item.ticker === ticker);
   if (!stock) return null;
-  // This is intentionally a mock response until the Python ML service arrives.
+  // Stable metadata defaults are enriched with the Python model response by
+  // the Node route before returning the analysis to clients.
   return {
     ticker,
-    asOfDate: '2026-08-30',
-    setupQualityScore: stock.setupQualityBand === 'high' ? 74 : stock.setupQualityBand === 'medium' ? 58 : 36,
-    setupQualityBand: stock.setupQualityBand,
-    marketRegime: stock.condition === 'Range-bound' ? 'range_bound' : 'trending',
     riskLevel: stock.riskLevel,
-    topFactors: ['MACD is above its signal line.', 'Price is above its 20-day and 50-day moving averages.', 'Volume is above its recent average.', 'Volatility remains within the normal range.'],
-    historicalStats: { similarPeriods: 38, winRate: 57, averageReturn: 3.8, maximumDrawdown: -6.2, profitFactor: 1.34, averageHoldingPeriodDays: 12 },
     disclaimer: 'Analytical research information only. This is not investment advice.',
-    source: 'mock-until-ml-integration',
+    source: 'research-ml',
   };
 }

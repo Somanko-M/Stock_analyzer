@@ -1,8 +1,14 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
+// Use the frontend origin by default (Vite proxies /api in development and a
+// same-origin reverse proxy can be used in production). Override only when
+// the deployed API intentionally lives on a separate public origin.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 async function request(path, options) {
   const response = await fetch(`${API_BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json' }, ...options });
-  if (!response.ok) throw new Error(`API request failed: ${response.status}`);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || `API request failed: ${response.status}`);
+  }
   return response.json();
 }
 

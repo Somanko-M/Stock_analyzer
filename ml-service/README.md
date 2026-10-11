@@ -3,7 +3,8 @@
 Research-only Python inference service for the five-session `DOWN` / `HOLD` /
 `UP` historical-return classifier. It is intentionally separate from the Node
 backend: the backend owns authentication and market-data credentials and sends
-daily OHLCV history to this service.
+daily OHLCV history to this service. The frontend calls only the Node backend;
+it must never call this service directly.
 
 ## Run locally
 
@@ -53,3 +54,11 @@ HTTP 422 with a readable explanation.
 Keep this service on a private network. Do not expose it directly to browsers;
 the Node backend should proxy requests and apply its normal authorization and
 timeouts. The service has no authentication of its own.
+
+## Run the complete local stack
+
+Start this service in one terminal, the Node market API in a second terminal
+(`npm run dev:api` from the repository root), and the Vite UI in a third
+(`npm run dev`). The Node API defaults to clearly labeled synthetic demo market
+history and proxies analysis requests here. Set `ML_SERVICE_URL` in the
+repository's `.env.local` if this service listens on a different address.

@@ -19,4 +19,6 @@ export const config = {
   port: Number(process.env.PORT || 3001),
   marketDataProvider: process.env.MARKET_DATA_PROVIDER || 'mock',
   twelveDataApiKey: process.env.TWELVE_DATA_API_KEY,
+  mlServiceUrl: (process.env.ML_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/$/, ''),
+  mlServiceTimeoutMs: Number(process.env.ML_SERVICE_TIMEOUT_MS || 30000),
 };
