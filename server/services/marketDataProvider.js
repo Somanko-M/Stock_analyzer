@@ -1,5 +1,6 @@
 import { candles, stockFixtures } from '../data/marketFixtures.js';
-import { db } from '../db/index.js';
+
+const getDatabase = async () => (await import('../db/index.js')).db;
 
 const TWELVE_DATA_BASE_URL = 'https://api.twelvedata.com';
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
@@ -106,11 +107,13 @@ export class TwelveDataProvider extends MockMarketDataProvider {
  */
 export class DbMarketDataProvider {
   async listStocks() {
+    const db = await getDatabase();
     const rows = db.prepare('SELECT * FROM stocks').all();
     return rows.map(this.mapStockRow);
   }
 
   async getPriceHistory(ticker) {
+    const db = await getDatabase();
     const normalizedTicker = formatTicker(ticker);
     const stock = db.prepare('SELECT * FROM stocks WHERE ticker = ?').get(normalizedTicker);
     if (!stock) return null;

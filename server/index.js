@@ -40,7 +40,8 @@ import http from 'node:http';
 import { config } from './config.js';
 import { MockMarketDataProvider, TwelveDataProvider, DbMarketDataProvider } from './services/marketDataProvider.js';
 import { getAnalysis, getIndicators } from './services/analysisService.js';
-import { db } from './db/index.js';
+
+const db = config.marketDataProvider === 'mock' ? null : (await import('./db/index.js')).db;
 
 const port = config.port;
 const provider =
@@ -49,6 +50,7 @@ const provider =
   new MockMarketDataProvider();
 
 const DEFAULT_USER_ID = 1;
+const mockWatchlist = new Set(['RELIANCE', 'TCS', 'HDFCBANK']);
 
 const json = (response, status, body) => {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS' });
@@ -58,6 +60,7 @@ const readBody = (request) => new Promise((resolve, reject) => { let body = ''; 
 const notFound = (response) => json(response, 404, { error: 'Not found' });
 
 function getWatchlistTickers() {
+  if (!db) return [...mockWatchlist];
   const rows = db.prepare('SELECT stock_ticker FROM watchlist_items WHERE user_id = ?').all(DEFAULT_USER_ID);
   return rows.map((row) => row.stock_ticker);
 }
@@ -84,12 +87,17 @@ const server = http.createServer(async (request, response) => {
       const { ticker } = await readBody(request);
       const all = await provider.listStocks();
       if (!all.some((stock) => stock.ticker === ticker)) return json(response, 400, { error: 'Unknown ticker' });
-      db.prepare('INSERT INTO watchlist_items (user_id, stock_ticker) VALUES (?, ?) ON CONFLICT(user_id, stock_ticker) DO NOTHING').run(DEFAULT_USER_ID, ticker);
+      if (db) {
+        db.prepare('INSERT INTO watchlist_items (user_id, stock_ticker) VALUES (?, ?) ON CONFLICT(user_id, stock_ticker) DO NOTHING').run(DEFAULT_USER_ID, ticker);
+      } else {
+        mockWatchlist.add(ticker);
+      }
       return json(response, 201, { tickers: getWatchlistTickers() });
     }
 
     if (request.method === 'DELETE' && parts[0] === 'api' && parts[1] === 'watchlist' && parts[2]) {
-      db.prepare('DELETE FROM watchlist_items WHERE user_id = ? AND stock_ticker = ?').run(DEFAULT_USER_ID, parts[2]);
+      if (db) db.prepare('DELETE FROM watchlist_items WHERE user_id = ? AND stock_ticker = ?').run(DEFAULT_USER_ID, parts[2]);
+      else mockWatchlist.delete(parts[2]);
       return json(response, 200, { tickers: getWatchlistTickers() });
     }
 
