@@ -1,6 +1,6 @@
 # Stock Analyzer – Backend API
 
-Express 5 + Prisma 7 + PostgreSQL. Proxies [Twelve Data](https://twelvedata.com) for market data (the API key never reaches the browser) and stores per-user watchlists.
+Express 5 + Prisma 7 + PostgreSQL. Proxies upstox for market data (the API key never reaches the browser) and stores per-user watchlists.
 
 ## Structure
 
