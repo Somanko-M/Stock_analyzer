@@ -57,8 +57,8 @@ timeouts. The service has no authentication of its own.
 
 ## Run the complete local stack
 
-Start this service in one terminal, the Node market API in a second terminal
-(`npm run dev:api` from the repository root), and the Vite UI in a third
-(`npm run dev`). The Node API defaults to clearly labeled synthetic demo market
-history and proxies analysis requests here. Set `ML_SERVICE_URL` in the
-repository's `.env.local` if this service listens on a different address.
+Start this service in one terminal, the unified Express/Prisma backend in a
+second terminal (`cd backend; npm run dev`), and the Vite UI in a third
+(`npm run dev` from the repository root). The Express backend owns market-data
+access and proxies analysis requests here. Set `ML_SERVICE_URL` in
+`backend/.env` if this service listens on a different address.

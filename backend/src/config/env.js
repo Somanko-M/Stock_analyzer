@@ -16,12 +16,16 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
   // Comma-separated list of allowed browser origins, e.g. "http://localhost:5173,https://app.example.com"
-  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  CLIENT_ORIGIN: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
 
   // Upstox API credentials
   UPSTOX_ACCESS_TOKEN: z.string().optional(),
   UPSTOX_BASE_URL: z.string().url().default('https://api.upstox.com/v2'),
   UPSTOX_TIMEOUT_MS: z.coerce.number().int().min(1000).default(10_000),
+
+  // Private ML service; the browser never calls this address directly.
+  ML_SERVICE_URL: z.string().url().default('http://127.0.0.1:8001'),
+  ML_SERVICE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30_000),
 
   // Default exchange for Upstox (e.g. NSE_EQ, BSE_EQ)
   DEFAULT_EXCHANGE: z.string().default('NSE_EQ'),

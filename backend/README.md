@@ -139,7 +139,9 @@ export const api = {
 };
 ```
 
-This backend covers the endpoints in the spec only. The existing `server/` still provides `/api/stocks`, `/analysis` and `/indicators`, which the current UI uses, so keep it running (port 3001) until those are ported.
+This is the only application backend. It provides the frontend's market-history,
+analysis, indicator, watchlist, and user-data routes. It calls the private
+Python ML service directly; no separate Node API process is required.
 
 ## Tests
 
