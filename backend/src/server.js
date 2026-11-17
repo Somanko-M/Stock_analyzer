@@ -1,7 +1,6 @@
 import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
-import { twelveDataService } from './services/twelveDataService.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -13,8 +12,8 @@ async function main() {
   const server = app.listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
     logger.info(`CORS allowed origin(s): ${env.clientOrigins.join(', ')}`);
-    if (!twelveDataService.isConfigured) {
-      logger.warn('TWELVE_DATA_API_KEY is not set: /stocks/* routes will return 503 until it is configured.');
+    if (!env.UPSTOX_ACCESS_TOKEN) {
+      logger.warn('UPSTOX_ACCESS_TOKEN is not set: the research UI will use clearly labelled demo market data until it is configured.');
     }
   });
 
