@@ -29,3 +29,4 @@ ml-service/.venv.broken-*/
 ml-service/__pycache__/
 ml-service/**/__pycache__/
 *.py[cod]
+.neon

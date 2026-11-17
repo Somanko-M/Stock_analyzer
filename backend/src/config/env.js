@@ -1,5 +1,14 @@
-import 'dotenv/config';
+import { config as loadEnv } from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+// `neon deploy` writes generated local service variables to the repository
+// root. Hosted environments provide their variables directly, so these files
+// remain optional and never override explicitly supplied deployment values.
+const configDir = dirname(fileURLToPath(import.meta.url));
+loadEnv({ path: resolve(configDir, '../../../.env.local') });
+loadEnv({ path: resolve(configDir, '../../.env') });
 
 // Treat blank values and the .env.example placeholder as "not set".
 const clean = (value) =>
