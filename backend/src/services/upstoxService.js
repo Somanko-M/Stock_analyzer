@@ -1,7 +1,7 @@
 
 import axios from 'axios';
 import { env } from '../config/env.js';
-import { TTLCache } from '../utils/TTLCache.js';
+import { TTLCache } from '../utils/ttlCache.js';
 import { AppError } from '../utils/AppError.js';
 
 const UPSTOX_BASE_URL = env.UPSTOX_BASE_URL || 'https://api.upstox.com/v2';
