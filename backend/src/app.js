@@ -27,7 +27,7 @@ export function createApp() {
         callback(new AppError(403, `Origin ${origin} is not allowed by CORS.`, { code: 'CORS_ORIGIN_DENIED' }));
       },
       methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-Request-Id'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
       exposedHeaders: ['X-Request-Id', 'Retry-After'],
       maxAge: 600,
     }),

@@ -1,0 +1,12 @@
+.auth-error {
+  color: #a04d47;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+
+.profile-mini {
+  width: 100%;
+  background: transparent;
+  text-align: left;
+}

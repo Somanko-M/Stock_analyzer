@@ -14,6 +14,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  AUTH_TOKEN_SECRET: z.string().min(32).default('local-development-only-change-this-secret'),
 
   // Comma-separated list of allowed browser origins, e.g. "http://localhost:5173,https://app.example.com"
   CLIENT_ORIGIN: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
@@ -38,7 +39,7 @@ const schema = z.object({
   // Number of reverse-proxy hops in front of the app (0 = none). Needed for correct client IPs.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 
-  // Placeholder identity used until real authentication is added (see middlewares/currentUser.js).
+  // Used only by the legacy seed script; authenticated requests use the signed-in account.
   DEFAULT_USER_EMAIL: z.string().email().default('demo@stockanalyzer.local'),
 });
 
@@ -53,6 +54,10 @@ const e = parsed.data;
 
 if (e.NODE_ENV === 'production' && !e.UPSTOX_ACCESS_TOKEN) {
   console.error('UPSTOX_ACCESS_TOKEN is required when NODE_ENV=production');
+  process.exit(1);
+}
+if (e.NODE_ENV === 'production' && e.AUTH_TOKEN_SECRET === 'local-development-only-change-this-secret') {
+  console.error('AUTH_TOKEN_SECRET must be set when NODE_ENV=production');
   process.exit(1);
 }
 

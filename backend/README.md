@@ -70,12 +70,12 @@ curl "http://localhost:4000/api/v1/stocks/quote/AAPL?exchange=NASDAQ"
 | `PORT` | `4000` | |
 | `DATABASE_URL` | required | PostgreSQL connection string |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | CORS allow-list; comma-separate several origins |
-| `TWELVE_DATA_API_KEY` | – | Required when `NODE_ENV=production`. Without it in dev, `/stocks/*` returns 503 |
+| `UPSTOX_ACCESS_TOKEN` | – | Required when `NODE_ENV=production`. Without it in dev, live market endpoints return 503 |
 | `DEFAULT_EXCHANGE` | – | Used when a request has no `?exchange=`. Your frontend uses NSE tickers, so `.env.example` sets `NSE`. Clear it for US symbols |
 | `QUOTE_CACHE_TTL_SECONDS` | `60` | time series `300`, search `3600` (`TIMESERIES_…`, `SEARCH_…`) |
-| `RATE_LIMIT_PER_MINUTE` | `120` | per client IP, protects your Twelve Data quota |
+| `RATE_LIMIT_PER_MINUTE` | `120` | per client IP, protects the upstream market-data quota |
 | `TRUST_PROXY` | `0` | set to the number of reverse-proxy hops in production |
-| `DEFAULT_USER_EMAIL` | `demo@stockanalyzer.local` | the placeholder user (see Authentication) |
+| `AUTH_TOKEN_SECRET` | development default | A 32+ character signing secret; set a unique value in production |
 
 > **Do not use `VITE_API_KEY`.** Vite inlines every `VITE_*` variable into the public JavaScript bundle, so a key stored there is readable by anyone. This backend only reads `TWELVE_DATA_API_KEY`, server-side.
 
@@ -110,9 +110,9 @@ Notable codes: `VALIDATION_ERROR` 400 · `UPSTREAM_RATE_LIMITED` 429 (with `Retr
 - **Prisma 7.** Uses the `pg` driver adapter and the `prisma-client-js` generator, which emits plain JavaScript. (The newer `prisma-client` generator emits TypeScript; switch to it if you adopt TS.)
 - **Adding a symbol is not verified against Twelve Data**, to avoid spending a credit and failing when rate-limited. It is format-validated and upper-cased.
 
-### Authentication (placeholder)
+### Authentication
 
-The spec defines users but no login endpoints, so `middlewares/currentUser.js` makes every request act as one shared demo user. **Replace it with real auth before multi-user use**: verify a JWT/session and set `req.user = { id }`; nothing else needs to change. The seeded `passwordHash` is `!`, which can never match a real hash.
+`POST /auth/register` and `POST /auth/login` create and authenticate an account using an email address and password. Passwords are stored as salted scrypt hashes. Both endpoints return a signed, seven-day bearer token; send it in `Authorization: Bearer <token>` for `/auth/me` and all watchlist endpoints. `GET /auth/me` restores the signed-in account when the frontend reloads.
 
 ## Connecting the React frontend
 
@@ -154,4 +154,4 @@ The integration tests start the real app against PostgreSQL with a stub Twelve D
 
 ## Production checklist
 
-`NODE_ENV=production` · set `TWELVE_DATA_API_KEY`, `CLIENT_ORIGIN`, `TRUST_PROXY` · run `npm run db:deploy` on release · replace the placeholder auth · put the API behind HTTPS.
+`NODE_ENV=production` · set `UPSTOX_ACCESS_TOKEN`, `AUTH_TOKEN_SECRET`, `CLIENT_ORIGIN`, `TRUST_PROXY` · run `npm run db:deploy` on release · put the API behind HTTPS.

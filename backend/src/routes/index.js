@@ -5,6 +5,7 @@ import { AppError } from '../utils/AppError.js';
 import healthRoutes from './health.routes.js';
 import stockRoutes from './stock.routes.js';
 import watchlistRoutes from './watchlist.routes.js';
+import authRoutes from './auth.routes.js';
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.use(
 );
 
 router.use('/stocks', stockRoutes);
+router.use('/auth', authRoutes);
 router.use('/watchlist', watchlistRoutes);
 
 export default router;
