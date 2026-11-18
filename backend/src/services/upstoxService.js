@@ -13,18 +13,14 @@ export const upstoxService = {
    */
   _verifyToken() {
     if (!env.UPSTOX_ACCESS_TOKEN) {
-      throw new AppError(
-        'Upstox Access Token is missing in environment variables (.env).',
-        502,
-        'UPSTREAM_AUTH_FAILED'
-      );
+      throw new AppError(502, 'Upstox Access Token is missing in environment variables.', { code: 'UPSTREAM_AUTH_FAILED' });
     }
   },
 
   /**
    * Search stock symbols using Upstox Instrument Search API
    */
-  async searchSymbols(query, { limit = 10 } = {}) {
+  async searchSymbols(query, { limit = 10, exchange, segment } = {}) {
     this._verifyToken();
     try {
       const response = await axios.get(`${UPSTOX_BASE_URL}/instruments/search`, {
@@ -33,8 +29,10 @@ export const upstoxService = {
           'Authorization': `Bearer ${env.UPSTOX_ACCESS_TOKEN}`,
         },
         params: {
-          query: query, // Upstox expects 'query' parameter
+          query,
           records: limit,
+          ...(exchange && { exchanges: exchange }),
+          ...(segment && { segments: segment }),
         },
       });
 
@@ -56,12 +54,13 @@ export const upstoxService = {
   /**
    * Resolve plain ticker symbol (e.g. RELIANCE) to an Upstox instrument_key
    */
-  async _resolveInstrumentKey(symbol, exchange = 'NSE') {
+  async _resolveInstrumentKey(symbol, exchange = 'NSE_EQ') {
     if (symbol.includes('|') || symbol.includes(':')) {
       return symbol;
     }
 
-    const searchResult = await this.searchSymbols(symbol, { limit: 5 });
+    const [exchangeName = 'NSE', segment = 'EQ'] = String(exchange).toUpperCase().split('_');
+    const searchResult = await this.searchSymbols(symbol, { limit: 5, exchange: exchangeName, segment });
     const match = searchResult.data.find(
       (item) => item.symbol.toUpperCase() === symbol.toUpperCase()
     ) || searchResult.data[0];
@@ -71,7 +70,7 @@ export const upstoxService = {
     }
 
     // Fallback instrument key construct
-    return `${exchange}_EQ|${symbol}`;
+    return `${exchangeName}_${segment}|${symbol}`;
   },
 
   /**
@@ -101,11 +100,7 @@ export const upstoxService = {
       const rawQuote = quotesMap[key];
 
       if (!rawQuote) {
-        throw new AppError(
-          `Stock symbol '${symbol}' (${instrumentKey}) not found on Upstox.`,
-          404,
-          'SYMBOL_NOT_FOUND'
-        );
+        throw new AppError(404, `Stock symbol '${symbol}' (${instrumentKey}) not found on Upstox.`, { code: 'SYMBOL_NOT_FOUND' });
       }
 
       const lastPrice = rawQuote.last_price || 0;
@@ -136,29 +131,32 @@ export const upstoxService = {
   /**
    * Fetch historical candles
    */
-  async getTimeSeries(symbol, { interval = '1day', outputsize = 90, exchange = 'NSE' } = {}) {
+  async getTimeSeries(symbol, { interval = '1day', outputsize = 90, exchange = 'NSE_EQ' } = {}) {
     this._verifyToken();
     try {
       const instrumentKey = await this._resolveInstrumentKey(symbol, exchange);
 
-      const intervalMap = {
-        '1day': 'day',
-        '1h': '60minute',
-        '30min': '30minute',
-        '15min': '15minute',
-        '5min': '1minute',
-      };
-      const upstoxInterval = intervalMap[interval] || 'day';
-
-      const response = await axios.get(
-        `${UPSTOX_BASE_URL}/historical-candle/intraday/${encodeURIComponent(instrumentKey)}/${upstoxInterval}`,
-        {
-          headers: {
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${env.UPSTOX_ACCESS_TOKEN}`,
-          },
-        }
-      );
+      const headers = { Accept: 'application/json', Authorization: `Bearer ${env.UPSTOX_ACCESS_TOKEN}` };
+      let response;
+      if (interval === '1day') {
+        // The intraday endpoint only returns the current session. Historical
+        // daily candles are required for technical indicators and the ML model.
+        const toDate = new Date();
+        const fromDate = new Date(toDate);
+        fromDate.setUTCDate(fromDate.getUTCDate() - 500);
+        const formatDate = (date) => date.toISOString().slice(0, 10);
+        response = await axios.get(
+          `${UPSTOX_BASE_URL}/historical-candle/${encodeURIComponent(instrumentKey)}/day/${formatDate(toDate)}/${formatDate(fromDate)}`,
+          { headers },
+        );
+      } else {
+        const intervalMap = { '1h': '60minute', '30min': '30minute', '15min': '15minute', '5min': '1minute' };
+        const upstoxInterval = intervalMap[interval] || '1minute';
+        response = await axios.get(
+          `${UPSTOX_BASE_URL}/historical-candle/intraday/${encodeURIComponent(instrumentKey)}/${upstoxInterval}`,
+          { headers },
+        );
+      }
 
       const candles = response.data?.data?.candles || [];
       const values = candles.slice(0, outputsize).map((c) => ({
@@ -168,7 +166,7 @@ export const upstoxService = {
         low: c[3],
         close: c[4],
         volume: c[5],
-      }));
+      })).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
 
       return {
         data: {
@@ -202,12 +200,12 @@ export const upstoxService = {
     console.error('----------------------------------------\n');
 
     if (status === 401 || status === 403) {
-      throw new AppError('Upstox Access Token is invalid or expired.', 502, 'UPSTREAM_AUTH_FAILED');
+      throw new AppError(502, 'Upstox Access Token is invalid or expired.', { code: 'UPSTREAM_AUTH_FAILED' });
     }
     if (status === 429) {
-      throw new AppError('Upstox rate limit exceeded.', 429, 'UPSTREAM_RATE_LIMITED');
+      throw new AppError(429, 'Upstox rate limit exceeded.', { code: 'UPSTREAM_RATE_LIMITED' });
     }
 
-    throw new AppError(message || 'Failed to fetch data from Upstox API.', status || 500, 'UPSTREAM_ERROR');
+    throw new AppError(status || 502, message || 'Failed to fetch data from Upstox API.', { code: 'UPSTREAM_ERROR' });
   },
 };
