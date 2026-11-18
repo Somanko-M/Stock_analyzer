@@ -61,6 +61,10 @@ if (!parsed.success) {
 
 const e = parsed.data;
 
+if (e.NODE_ENV === 'production' && !e.UPSTOX_ACCESS_TOKEN) {
+  console.error('UPSTOX_ACCESS_TOKEN is required when NODE_ENV=production');
+  process.exit(1);
+}
 if (e.NODE_ENV === 'production' && e.AUTH_TOKEN_SECRET === 'local-development-only-change-this-secret') {
   console.error('AUTH_TOKEN_SECRET must be set when NODE_ENV=production');
   process.exit(1);
